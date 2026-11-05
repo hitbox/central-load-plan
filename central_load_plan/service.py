@@ -262,6 +262,8 @@ def main(argv=None):
     try:
         with app.app_context():
             args.func(args, cp)
+    except KeyboardInterrupt:
+        pass
     except:
         logger.exception('An exception occurred running service %s', args.func)
         raise
