@@ -1,4 +1,3 @@
-import logging
 import smtplib
 
 from flask import current_app
@@ -52,7 +51,7 @@ class SMTP:
         finally:
             server.quit()
 
-    def _send(self, server, sender, recipients, msg):
+    def _send(self, server, msg):
         if self.app.config['SMTP_USE_TLS']:
             server.starttls()
 
@@ -62,17 +61,13 @@ class SMTP:
             server.login(username, password)
 
         try:
-            server.sendmail(sender, recipients, msg.as_string())
+            server.send_message(msg)
         finally:
             server.quit()
 
-    def send_email(self, msg, subject, recipients, body, html=None, sender=None):
+    def send_email(self, msg):
         if self.app is None:
             raise RuntimeError("Extension not initialized with Flask app")
-
-        sender = sender or self.app.config['SMTP_DEFAULT_SENDER']
-        if sender is None:
-            raise ValueError("No sender configured")
 
         # Connect and send
         if self.app.config['SMTP_USE_SSL']:
@@ -85,17 +80,20 @@ class SMTP:
         debug_file = self.app.config.get('SMTP_DEBUG_LOG')
 
         if debug_level:
+            # Set SMTP debugging and redirect to file.
+            server.set_debuglevel(debug_level)
+
             if not debug_file:
                 raise ValueError(
                     'setting {SMTP_DEBUG_LEVEL=} requires SMTP_DEBUG_LOG set'
                     ' as path to logging file.')
 
-            # Set SMTP debugging and redirect to file.
-            server.set_debuglevel(debug_level)
             with open(debug_file, 'a') as smtp_log_file:
                 with redirect_stderr(smtp_log_file):
-                    self._send(server, sender, recipients, msg)
+                    self._send(server, msg)
         else:
-            self._send(server, sender, recipients, msg)
+            self._send(server, msg)
 
-        current_app.logger.info('Sent email %s to %s, from %s', subject, recipients, sender)
+        recipients = [str(addr) for addr in msg['To'].addresses]
+        from_addr = str(msg['From'].addresses[0])
+        current_app.logger.info('Sent email %s to %s, from %s', msg['Subject'], recipients, from_addr)

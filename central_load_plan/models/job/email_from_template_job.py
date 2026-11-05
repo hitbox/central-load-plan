@@ -91,6 +91,14 @@ class EmailFromTemplateJob(Job):
         html_body = f'<pre>{escape(body)}</pre>'
         msg.add_alternative(html_body, subtype='html')
 
+        return msg
+
+    def do_work(self):
+        # Wanted this to be like other extenions but that module imports the
+        # base model.
+        from central_load_plan.extension import smtp
+
+        msg = self.create_email()
+
         # Send
-        smtp.send_email(msg, subject, to_addresses, body, html=html_body, sender=from_addr)
-        logger.info('sent email from=%r, subject=%r, to=%r', from_addr, subject, to_addresses)
+        smtp.send_email(msg)
