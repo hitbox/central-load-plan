@@ -68,34 +68,36 @@ def work(args, cp):
     logger.info('starting work loop')
 
     while True:
-        files_with_pending_jobs_query = (
-            sa.select(OFPFile)
-            .where(
-                OFPFile.archive_path.is_(None),
-                OFPFile.jobs.any(
-                    Job.completed_at.is_(None),
+
+        with db.session() as session:
+            files_with_pending_jobs_query = (
+                sa.select(OFPFile)
+                .where(
+                    OFPFile.archive_path.is_(None),
+                    OFPFile.jobs.any(
+                        Job.completed_at.is_(None),
+                    )
+                )
+                .options(
+                    sa.orm.selectinload(OFPFile.jobs)
                 )
             )
-            .options(
-                sa.orm.selectinload(OFPFile.jobs)
-            )
-        )
-        #sql = files_with_pending_jobs_query.compile(
-        #    db.engine,
-        #    compile_kwargs = {
-        #        'literal_binds': True,
-        #    },
-        #)
+            #sql = files_with_pending_jobs_query.compile(
+            #    db.engine,
+            #    compile_kwargs = {
+            #        'literal_binds': True,
+            #    },
+            #)
 
-        for ofp_file in db.session.scalars(files_with_pending_jobs_query):
-            for job in ofp_file.jobs:
-                if job.completed_at is None:
-                    job.do_work()
-                    job.completed_at = datetime.now(timezone.utc)
-                    db.session.commit()
-                    logger.info('job %s complete', job)
+            for ofp_file in session.scalars(files_with_pending_jobs_query):
+                for job in ofp_file.jobs:
+                    if job.completed_at is None:
+                        job.do_work()
+                        job.completed_at = datetime.now(timezone.utc)
+                        session.commit()
+                        logger.info('job %s complete', job)
 
-        logger.info('sleeping %s seconds', sleep_seconds)
+        logger.debug('sleeping %s seconds', sleep_seconds)
         time.sleep(sleep_seconds)
 
 def get_mtime_utc(path):
@@ -168,8 +170,12 @@ def watch(args, cp):
         for path in glob.iglob(glob_pattern, recursive=recursive):
             path = os.path.normpath(path)
             logger.info('%s', path)
-            add_jobs_for_path(path, flight_plan_parser, flight_plan_schema)
-        logger.info('sleeping %s seconds', sleep_seconds)
+            try:
+                add_jobs_for_path(path, flight_plan_parser, flight_plan_schema)
+            finally:
+                # clean up database connections
+                db.session.remove()
+        logger.debug('sleeping %s seconds', sleep_seconds)
         time.sleep(sleep_seconds)
 
 def exercise_logging(args, cp):
