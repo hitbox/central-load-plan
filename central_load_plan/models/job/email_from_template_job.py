@@ -59,13 +59,7 @@ class EmailFromTemplateJob(Job):
         default = uuid.uuid4,
     )
 
-    def do_work(self):
-        # Wanted this to be like other extenions but that module imports the
-        # base model.
-        from central_load_plan.extension import smtp
-
-        config = current_app.config
-
+    def create_email(self):
         # Build OFP data
         ofp_data = self.ofp_file.as_dict_with_crew()
 
