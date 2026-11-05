@@ -54,8 +54,9 @@ class MoveFileJob(Job):
         dirpath = os.path.dirname(destination)
         os.makedirs(dirpath, exist_ok=True)
 
-        shutil.move(self.ofp_file.original_path, destination)
+        if os.path.exists(self.ofp_file.original_path):
+            shutil.move(self.ofp_file.original_path, destination)
 
-        self.ofp_file.archive_path = destination
+            self.ofp_file.archive_path = destination
 
-        logger.info('move %r to %r', self.ofp_file.original_path, destination)
+            logger.info('move %r to %r', self.ofp_file.original_path, destination)
