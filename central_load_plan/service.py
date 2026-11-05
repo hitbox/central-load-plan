@@ -25,6 +25,8 @@ from central_load_plan.schema import OperationalFlightPlanSchema
 
 logging_required = {'loggers', 'handlers', 'formatters'}
 
+SLEEP_SECONDS_FALLBACK = 5.0
+
 def build_jobs(path, flight_plan_parser, flight_plan_schema):
     """
     Parse a single file path and build Job objects.
@@ -60,7 +62,7 @@ def work(args, cp):
     Run pending jobs from database forever.
     """
     work_cp = cp['work']
-    sleep_seconds = work_cp.getfloat('sleep_seconds', fallback=1.0)
+    sleep_seconds = work_cp.getfloat('sleep_seconds', fallback=SLEEP_SECONDS_FALLBACK)
     logger = logging.getLogger('central_load_plan.service.work')
 
     logger.info('starting work loop')
@@ -151,7 +153,7 @@ def watch(args, cp):
     logger = logging.getLogger('central_load_plan.service.watch')
 
     watch_cp = cp['watch']
-    sleep_seconds = watch_cp.getfloat('sleep_seconds', fallback=1.0)
+    sleep_seconds = watch_cp.getfloat('sleep_seconds', fallback=SLEEP_SECONDS_FALLBACK)
 
     logger.info('sleep_seconds=%s', sleep_seconds)
 
