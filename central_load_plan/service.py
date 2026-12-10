@@ -11,6 +11,7 @@ import warnings
 
 from datetime import datetime
 from datetime import timezone
+from functools import partial
 
 import sqlalchemy.orm
 import sqlalchemy as sa
@@ -170,11 +171,7 @@ def watch(args, cp):
         for path in glob.iglob(glob_pattern, recursive=recursive):
             path = os.path.normpath(path)
             logger.info('%s', path)
-            try:
-                add_jobs_for_path(path, flight_plan_parser, flight_plan_schema)
-            finally:
-                # clean up database connections
-                db.session.remove()
+            add_jobs_for_path(path, flight_plan_parser, flight_plan_schema)
         logger.debug('sleeping %s seconds', sleep_seconds)
         time.sleep(sleep_seconds)
 
@@ -230,6 +227,23 @@ def update_environment_from_config_for_app(cp):
     app_config_path = cp['central_load_plan']['app_config_path']
     os.environ['CENTRAL_LOAD_PLAN_CONFIG'] = os.path.normpath(app_config_path)
 
+def run_forever(func):
+    logger = logging.getLogger('central_load_plan')
+
+    while True:
+        logger.info('starting %s in forever loop', func)
+        try:
+            func()
+        except Exception:
+            logger.exception(
+                'An exception occurred running %s, sleeping 30 seconds',
+                func,
+            )
+            time.sleep(30)
+        finally:
+            # clean up database connections
+            db.session.remove()
+
 def main(argv=None):
     """
     Main CLI entry for running forever-tasks.
@@ -245,6 +259,8 @@ def main(argv=None):
     cp = configparser.ConfigParser()
     cp.read(args.config)
 
+    service_func = partial(args.func, args, cp)
+
     logging_missing = logging_required - set(cp.sections())
     if logging_missing:
         warnings.warn(f'Missing logging config sections: {logging_missing}')
@@ -255,18 +271,11 @@ def main(argv=None):
     # Configure environment for flask app creation.
     update_environment_from_config_for_app(cp)
 
-    logger = logging.getLogger('central_load_plan')
-
     # Call service function with flask application context for database.
     app = create_app()
-    try:
-        with app.app_context():
-            args.func(args, cp)
-    except KeyboardInterrupt:
-        pass
-    except:
-        logger.exception('An exception occurred running service %s', args.func)
-        raise
+
+    with app.app_context():
+        run_forever(service_func)
 
 if __name__ == '__main__':
     main()
