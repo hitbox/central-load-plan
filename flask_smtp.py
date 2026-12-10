@@ -2,6 +2,8 @@ import smtplib
 
 from flask import current_app
 
+from contextlib import ExitStack
+from contextlib import nullcontext
 from contextlib import redirect_stderr
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -29,70 +31,77 @@ class SMTP:
         app.extensions = getattr(app, 'extensions', {})
         app.extensions['smtp'] = self
 
-    def test_smtp_connection(self):
+    def get_server_class(self):
         if self.app.config['SMTP_USE_SSL']:
-            server_class = smtplib.SMTP_SSL
+            return smtplib.SMTP_SSL
         else:
-            server_class = smtplib.SMTP
+            return smtplib.SMTP
+
+    def get_server_instance(self):
+        server_class = self.get_server_class()
         server = server_class(
             self.app.config['SMTP_SERVER'],
             self.app.config['SMTP_PORT'],
             timeout = 10,
         )
-        try:
-            if self.app.config['SMTP_USE_TLS'] and not self.app.config['SMTP_USE_SSL']:
-                server.starttls()
-            username = self.app.config['SMTP_USERNAME']
-            password = self.app.config['SMTP_PASSWORD']
-            if username and password:
-                server.login(username, password)
-        except Exception as e:
-            raise RuntimeError(f"SMTP connection test failed: {e}")
-        finally:
-            server.quit()
+        debug_level = int(self.app.config.get('SMTP_DEBUG_LEVEL', '0'))
+        if debug_level:
+            # Set SMTP debugging, smtp_context manager redirects to a file.
+            server.set_debuglevel(debug_level)
 
-    def _send(self, server, msg):
-        if self.app.config['SMTP_USE_TLS']:
+        if self.app.config['SMTP_USE_TLS'] and not self.app.config['SMTP_USE_SSL']:
             server.starttls()
-
         username = self.app.config['SMTP_USERNAME']
         password = self.app.config['SMTP_PASSWORD']
         if username and password:
             server.login(username, password)
+        return server
 
+    def smtp_context(self):
+        """
+        Return context manager to redirect stderr to a file, if configured.
+        """
+        if self.app is None:
+            raise RuntimeError("Extension not initialized with Flask app")
+
+        debug_level = int(self.app.config.get('SMTP_DEBUG_LEVEL', '0'))
+        debug_file = self.app.config.get('SMTP_DEBUG_LOG')
+
+        stack = ExitStack()
+
+        if debug_level:
+            if not debug_file:
+                raise ValueError(
+                    'setting {SMTP_DEBUG_LEVEL=} requires SMTP_DEBUG_LOG set'
+                    ' as path to logging file.')
+
+            log = stack.enter_context(open(debug_file, 'a'))
+            stack.enter_context(redirect_stderr(log))
+
+        return stack
+
+    def test_smtp_connection(self):
+        server = None
+        try:
+            with self.smtp_context():
+                server = self.get_server_instance()
+        except Exception as e:
+            raise RuntimeError(f"SMTP connection test failed: {e}")
+        finally:
+            if server is not None:
+                server.quit()
+
+    def _send_and_quit(self, server, msg):
         try:
             server.send_message(msg)
         finally:
             server.quit()
 
     def send_email(self, msg):
-        if self.app is None:
-            raise RuntimeError("Extension not initialized with Flask app")
-
-        # Connect and send
-        if self.app.config['SMTP_USE_SSL']:
-            server_class = smtplib.SMTP_SSL
-        else:
-            server_class =  smtplib.SMTP
-        server = server_class(self.app.config['SMTP_SERVER'], self.app.config['SMTP_PORT'])
-
-        debug_level = int(self.app.config.get('SMTP_DEBUG_LEVEL', '0'))
-        debug_file = self.app.config.get('SMTP_DEBUG_LOG')
-
-        if debug_level:
-            # Set SMTP debugging and redirect to file.
-            server.set_debuglevel(debug_level)
-
-            if not debug_file:
-                raise ValueError(
-                    'setting {SMTP_DEBUG_LEVEL=} requires SMTP_DEBUG_LOG set'
-                    ' as path to logging file.')
-
-            with open(debug_file, 'a') as smtp_log_file:
-                with redirect_stderr(smtp_log_file):
-                    self._send(server, msg)
-        else:
-            self._send(server, msg)
+        with self.smtp_context():
+            # Connect, send and quit SMTP server.
+            server = self.get_server_instance()
+            self._send_and_quit(server, msg)
 
         recipients = [str(addr) for addr in msg['To'].addresses]
         from_addr = str(msg['From'].addresses[0])
