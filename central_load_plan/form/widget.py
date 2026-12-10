@@ -2,7 +2,7 @@ from flask_wtf import FlaskForm
 from markupsafe import Markup
 from markupsafe import escape
 
-def render_errors_list(error):
+def render_errors_list(field):
     html = []
     html.append(f'<ul id="{escape(field.id)}-helper" class="errors">')
     for error in field.errors:
@@ -31,7 +31,7 @@ def render_field_picocss(field, **kwargs):
     html.append(str(field(**kwargs)))
 
     if field.errors:
-        html.extend(render_errors_list(field.errors))
+        html.extend(render_errors_list(field))
 
     return Markup(''.join(html))
 
