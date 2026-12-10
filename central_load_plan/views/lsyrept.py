@@ -114,7 +114,7 @@ def dump():
 
         for mapper in LSYBase.registry.mappers:
             cls = mapper.class_
-            print(cls.__name__)
+            click.echo(cls.__name__)
             table = mapper.local_table
             query = sa.select(table)
             engine = get_lsyrept_engine(airline)
@@ -166,4 +166,4 @@ def from_remarks(airline_iata_code, limit):
     airline_engine = get_lsyrept_engine(airline_iata_code)
     with Session(airline_engine) as session:
         for row in session.execute(flights_with_crew_from_remarks).mappings():
-            print(row)
+            click.echo(row)
