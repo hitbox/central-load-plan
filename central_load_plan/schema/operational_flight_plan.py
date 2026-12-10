@@ -1,4 +1,5 @@
 import re
+import logging
 
 from datetime import timedelta
 from datetime import timezone
@@ -31,6 +32,8 @@ from central_load_plan.models import Airline
 from central_load_plan.models import Airport
 from central_load_plan.models import CrewMember
 from central_load_plan.models import OFPFile
+
+logger = logging.getLogger(__name__)
 
 # ex: PT1H30M45S
 DURATION_FMT = 'PT%HH%MM%SS'
@@ -249,6 +252,10 @@ class AirportSchema(SQLAlchemyAutoSchema):
         if instance is None:
             instance = self.opts.model(**data)
             cache[iata_code] = instance
+
+        if data.get('icao_code') is not None and instance.icao_code is None:
+            instance.icao_code = data.get('icao_code')
+            logger.info('%s IATA updated ICAO to %s', instance.iata_code, instance.icao_code)
 
         return instance
 

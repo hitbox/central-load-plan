@@ -133,6 +133,10 @@ class AirportXMLField(NestedFlightPlanXMLField):
         './ns:AirportIATACode',
     )
 
+    icao_code = FlightPlanXMLField(
+        './ns:AirportICAOCode',
+    )
+
 
 class AircraftRegistrationXMLField(NestedFlightPlanXMLField):
 

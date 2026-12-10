@@ -136,7 +136,7 @@ class OFPFile(db.Model):
 
     origin_icao = association_proxy(
         'origin_airport',
-        'iata_code',
+        'icao_code',
     )
 
     destination_airport_id = sa.Column(
@@ -153,6 +153,11 @@ class OFPFile(db.Model):
     destination_iata = association_proxy(
         'destination_airport',
         'iata_code',
+    )
+
+    destination_icao = association_proxy(
+        'destination_airport',
+        'icao_code',
     )
 
     aircraft_registration_id = sa.Column(
@@ -318,6 +323,7 @@ class OFPFile(db.Model):
         'mzfw',
         'mzfw_unit',
         'origin_iata',
+        'origin_icao',
         'original_path',
         'planned_payload',
         'planned_payload_unit',
