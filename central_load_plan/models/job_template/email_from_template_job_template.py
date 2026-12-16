@@ -14,6 +14,10 @@ from central_load_plan import rendering
 from .polybase import JobTemplate
 
 class EmailFromTemplateJobTemplate(JobTemplate):
+    """
+    A JobTemplate with the values to conditionally create a Job object that
+    sends emails using a reusable Subject and Jinja2 body template.
+    """
 
     __job_class__ = EmailFromTemplateJob
 
@@ -61,11 +65,22 @@ class EmailFromTemplateJobTemplate(JobTemplate):
 
     template_name = sa.Column(sa.String, nullable=False)
 
-    subject = sa.Column(
-        sa.String,
-        nullable=False,
-        comment = 'Format string given scraped OFP data for email subject',
+    subject_id = sa.Column(
+        sa.Uuid,
+        sa.ForeignKey('subject.id'),
+        nullable = False,
     )
+
+    subject = sa.orm.relationship(
+        'Subject',
+        back_populates = '',
+    )
+
+    @sa.orm.validates('template_name')
+    def validate_template_name(self, key, value):
+        # Let raise for missing template name.
+        rendering.template_from_name(value)
+        return value
 
     def send_tos_for_conditions(self, ofp_file):
         """

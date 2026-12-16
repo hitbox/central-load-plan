@@ -27,3 +27,10 @@ class Airport(db.Model):
         sa.String,
         nullable = True,
     )
+
+    @classmethod
+    def select_factory(cls):
+        """
+        Provide the query, primarily, for admin tables.
+        """
+        return sa.select(cls).order_by(cls.iata_code)

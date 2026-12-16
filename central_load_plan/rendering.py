@@ -91,3 +91,8 @@ def render(template, data, ofp_file):
     )
     context.update(data)
     return template.render(**context)
+
+def all_template_names():
+    env = rendering.create_template_environment()
+    return env.list_templates()
+

@@ -21,12 +21,12 @@ class CreateObjectView(View):
         self.template = template
 
     def dispatch_request(self):
-        form = self.form_class(request.form)
+        form = self.form_class()
 
-        if request.method == 'POST' and form.validate():
+        if form.validate_on_submit():
             instance = self.model()
-            db.session.add(instance)
             form.populate_obj(instance)
+            db.session.add(instance)
             db.session.commit()
             flash(f'Object created', 'success')
             identity = get_pk_dict(instance)

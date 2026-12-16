@@ -9,6 +9,8 @@ from datetime import timezone
 
 import sqlalchemy as sa
 
+from markupsafe import escape
+from markupsafe import Markup
 from sqlalchemy.ext.associationproxy import association_proxy
 from sqlalchemy.orm import Session
 
@@ -387,3 +389,23 @@ class OFPFile(db.Model):
     def has_crew(self):
         ofp_data = self.as_dict_with_crew()
         return bool(ofp_data['crewmembers'])
+
+    def render_as_definition_list_html(self):
+        items = []
+
+        for key in self.__dict_keys__:
+            value = getattr(self, key)
+
+            if value is None:
+                continue
+
+            if hasattr(value, 'render_as_html'):
+                value = value.render_as_html()
+
+            items.append(
+                Markup(
+                    f'<dt>{escape(key)}</dt><dd>{escape(value)}</dd>'
+                )
+            )
+
+        return Markup(f'<dl class="ofp-file-data">{"".join(items)}</dl>')

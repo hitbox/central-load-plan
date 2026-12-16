@@ -9,11 +9,14 @@
     {% if model is defined %}
     <h3>{{ model.__name__ }} objects</h3>
     {% endif %}
-    {% if description is defined %}{{ description }}{% endif %}
-    <table class="striped">
+    {% if description is defined and description %}{{ description }}{% endif %}
+    {#<table class="striped">#}
+    <table{% if table.render_kw %} {% for key, val in table.render_kw|items %}{% if key == '_anchor' %}id{% else %}{{ key }}{% endif %}="{{ val }}" {% endfor %}{% endif %}>
         <thead>
             <tr>{% for column in table.columns %}
-                <th>{{ column.header }}</th>{% endfor %}
+                <th>
+                    <span{% if column.tooltip %} data-tooltip="{{ column.tooltip }}"{% endif %}>{{ column.header }}</span>
+                </th>{% endfor %}
             </tr>
         </thead>
         <tbody>
@@ -25,7 +28,7 @@
             {% else %}
                 {# render page of table rows #}
                 {% for instance in pagination %}
-                <tr id="{{ instance.id }}"{% if edit_endpoint is defined %} data-href="{{ url_for(edit_endpoint, id=instance.id) }}"{% endif %}>
+                <tr id="{{ instance.id }}"{% if edit_endpoint is defined %} data-href="{{ url_for(edit_endpoint, **get_pk_dict(instance)) }}"{% endif %}>
                     {% for column in table.columns %}<td>{{ column.valueof(instance) }}</td>{% endfor %}
                 </tr>{% endfor %}
             {% endif %}

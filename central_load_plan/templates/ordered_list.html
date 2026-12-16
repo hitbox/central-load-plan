@@ -6,4 +6,5 @@
     <ol>{% for list_item in list_items %}
         <li>{{ list_item }}</li>{% endfor %}
     </ol>
+    {% if test is defined and test %}{{ test }}{% endif %}
 {% endblock %}

@@ -42,4 +42,3 @@ class JobType(db.Model):
                 break
         else:
             raise ValueError(f'{value} must be a name of enum JobTypeEnum')
-

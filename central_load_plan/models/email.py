@@ -26,6 +26,16 @@ class Email(db.Model):
         back_populates = 'email',
     )
 
+    @property
+    def name_or_address(self):
+        if self.display_name:
+            return self.display_name
+        return self.address
+
+    @classmethod
+    def query_factory(cls):
+        return db.session.scalars(db.select(cls).order_by(cls.address)).all()
+
     def address_for_ofp_data(self, ofp_data):
         """
         Get email address from data scraped from ofp files.

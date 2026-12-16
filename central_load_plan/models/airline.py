@@ -6,7 +6,7 @@ from central_load_plan.extension import db
 
 class Airline(db.Model):
     """
-    OFP XML file scraped for data.
+    Airline data scraped from OFP.
     """
 
     __tablename__ = 'airline'

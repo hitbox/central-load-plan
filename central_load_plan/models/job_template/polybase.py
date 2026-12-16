@@ -48,6 +48,10 @@ class JobTemplate(db.Model):
         comment = 'polymorphic job type identifier',
     )
 
+    job_type = sa.orm.relationship(
+        'JobType',
+    )
+
     jobs = db.orm.relationship(
         'Job',
         back_populates = 'job_template',
@@ -109,3 +113,14 @@ class JobTemplate(db.Model):
     def all_matches_sorted_for_execution(cls, session, ofp_file):
         key = attrgetter('execution_position')
         return sorted(cls._matches_for_ofp_file(session, ofp_file), key=key)
+
+    @classmethod
+    def class_for_job_type(cls, job_type):
+        mapper = sa.inspect(cls)
+        return mapper.polymorphic_map[job_type.name].class_
+
+    @classmethod
+    def instance_from_job_type(cls, job_type):
+        return cls(
+            job_type_name = job_type.name,
+        )

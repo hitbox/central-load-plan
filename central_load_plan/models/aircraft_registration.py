@@ -2,6 +2,9 @@ import uuid
 
 import sqlalchemy as sa
 
+from markupsafe import escape
+from markupsafe import Markup
+
 from central_load_plan.extension import db
 
 class AircraftRegistration(db.Model):
@@ -18,3 +21,6 @@ class AircraftRegistration(db.Model):
         unique = True,
         nullable = False,
     )
+
+    def render_as_html(self):
+        return Markup(f'<pre>{self.registration_number}</pre>')

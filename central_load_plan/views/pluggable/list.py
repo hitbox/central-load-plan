@@ -38,8 +38,10 @@ class ListView(View):
             'pagination': pagination,
             'query': query,
             'form_manager': self.query_form_manager,
-            'description': self.description,
         }
+
+        if self.description:
+            context['description'] = self.description
 
         context['filter_form'] = self.query_form_manager.get_filter_form()
         context['sort_form'] = self.query_form_manager.get_sort_form()

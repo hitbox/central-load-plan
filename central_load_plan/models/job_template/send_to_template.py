@@ -90,7 +90,7 @@ class SendToTemplate(db.Model):
         if self.ofp_condition:
             html.append(
                 f'Send to <address>{self.email.address}</address> when'
-                f' {self.ofp_condition.condition_as_string}')
+                f' {self.ofp_condition.condition_as_html}')
         else:
             html.append(f'Always send to <address>{self.email.address}</address>')
 
@@ -100,3 +100,7 @@ class SendToTemplate(db.Model):
         return self.__job_class__(
             email = self.email,
         )
+
+    @classmethod
+    def query_factory(cls):
+        return db.session.scalars(db.select(SendToTemplate)).all()

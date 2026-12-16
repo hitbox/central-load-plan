@@ -19,6 +19,7 @@ from .job_template import JSONOutputJobTemplate
 from .job_template import JobTemplate
 from .job_template import MoveFileJobTemplate
 from .job_template import SendToTemplate
+from .job_template import Subject
 from .lsyrept import ChainItemDaily
 from .lsyrept import Duty
 from .lsyrept import ItemDaily
@@ -27,6 +28,7 @@ from .lsyrept import LSYCrewMember
 from .lsyrept import NonCrewMember
 from .lsyrept import RemarkOfEvent
 from .ofp_condition import OFPCondition
+from .ofp_condition import OFPConditionMember
 from .ofp_condition import OFPConditionValue
 from .ofp_file import OFPFile
 from .user import User

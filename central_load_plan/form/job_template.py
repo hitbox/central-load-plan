@@ -1,40 +1,23 @@
-import json
-import uuid
-
-from datetime import date
-from operator import attrgetter
-
-import sqlalchemy as sa
-
 from flask_wtf import FlaskForm
-from markupsafe import Markup
-from wtforms import DateField
 from wtforms import FieldList
-from wtforms import Form
 from wtforms import FormField
 from wtforms import IntegerField
-from wtforms import PasswordField
-from wtforms import RadioField
+from wtforms import BooleanField
 from wtforms import SelectField
 from wtforms import StringField
 from wtforms import SubmitField
 from wtforms import TextAreaField
-from wtforms import TimeField
 from wtforms.validators import DataRequired
 from wtforms.validators import ValidationError
 from wtforms_sqlalchemy.fields import QuerySelectField
-from wtforms_sqlalchemy.orm import model_form
 
 from central_load_plan.extension import db
-from central_load_plan.field import JSONField
 from central_load_plan.models import JobTemplate
 from central_load_plan.models import JobType
 from central_load_plan.models import JobTypeEnum
 from central_load_plan.models import OFPCondition
-from central_load_plan.models import OFPFile
 
 from .email import EmailAddressForm
-from .email import EmailForm
 from .widget import render_field_list
 
 class RequiredJSONFields:
@@ -57,6 +40,25 @@ def validate_job_template_parameters_for_job_type(form, field):
     elif form.job_type_id.data == JobTypeEnum.WRITE_FILE.instance().name:
         write_file_required_json_fields(form, field)
 
+class JobTemplateTypeForm(FlaskForm):
+    """
+    Choose initial, required fields to create a JobTemplate concrete class.
+    """
+
+    name = StringField(
+        validators = [DataRequired()],
+    )
+
+    job_type = QuerySelectField(
+        label = 'Job Type',
+        query_factory = lambda: db.session.scalars(db.select(JobType).order_by(JobType.name)),
+        get_label = 'name',
+        validators = [DataRequired()],
+    )
+
+    submit = SubmitField('Create new JobTemplate object')
+
+
 class JobTemplateForm(FlaskForm):
 
     name = StringField(
@@ -65,11 +67,16 @@ class JobTemplateForm(FlaskForm):
         ],
     )
 
-    ofp_condition_id = SelectField('OFP Condition')
+    is_enabled = BooleanField(
+        label = 'Enabled?',
+        default = True,
+    )
 
-    job_type_name = SelectField('JOB Type')
-
-    template_name = StringField()
+    ofp_condition = QuerySelectField(
+        label = 'OFP Condition',
+        query_factory = lambda: db.session.scalars(db.select(OFPCondition).order_by(OFPCondition.name)),
+        get_label = 'name',
+    )
 
     execution_position = IntegerField(
         render_kw = {
@@ -77,33 +84,21 @@ class JobTemplateForm(FlaskForm):
         },
     )
 
-    submit = SubmitField('Update')
+    submit = SubmitField('Save/Update')
 
     delete = SubmitField('Delete')
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        # Because wtforms-sqlalchemy QuerySelctField does NOT WORK with UUID!
-        self.ofp_condition_id.choices = OFPCondition.choices_for_select_field(db.session)
 
-        self.job_type_name.choices = [m.name for m in JobTypeEnum]
-
-
-class SendToTemplateAddressForm(FlaskForm):
+class SendToTemplateAddressForm(JobTemplateForm):
 
     email = FormField(EmailAddressForm)
 
 
-class SendToTemplateForm(FlaskForm):
+class SendToTemplateForm(JobTemplateForm):
 
     email = FormField(EmailAddressForm)
 
-    ofp_condition_id = SelectField()
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-
-        self.ofp_condition_id.choices = OFPCondition.choices_for_select_field(db.session)
+    template_name = StringField()
 
 
 class EmailFromTemplateJobTemplateForm(JobTemplateForm):

@@ -43,7 +43,7 @@ def list_matching_job_templates(id):
         abort(404)
 
     # Matching JobTemplate objects
-    job_templates = sorted((jt for jt in db.session.scalars(db.select(JobTemplate)) if jt.is_match(ofp_file)), key=attrgetter('execution_position'))
+    job_templates = JobTemplate.all_matches_sorted_for_execution(db.session, ofp_file)
 
     items = []
     for job_template in job_templates:
@@ -58,6 +58,7 @@ def list_matching_job_templates(id):
         'page_title': Markup(
             f'Matching jobs for file <pre class="value">{ ofp_file.archive_path }</pre>'
         ),
+        'test': ofp_file.render_as_definition_list_html(),
         'list_items': items,
     }
     return render_template('ordered_list.html', **context)

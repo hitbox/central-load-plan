@@ -8,10 +8,11 @@ class TableColumn:
     Given an instance of a model provide header and value text for html.
     """
 
-    def __init__(self, header, attr=None, cast=None):
+    def __init__(self, header, attr=None, cast=None, tooltip=None):
         self.header = header
         self.attr = attr
         self.cast = cast
+        self.tooltip = tooltip
 
     def valueof(self, instance):
         if self.attr:
@@ -23,9 +24,10 @@ class TableColumn:
 
 class Table:
 
-    def __init__(self, columns, row_endpoint=None):
+    def __init__(self, columns, row_endpoint=None, **render_kw):
         self.columns = columns
         self.row_endpoint = row_endpoint
+        self.render_kw = render_kw
 
     def get_pk_dict(self, instance):
         return get_pk_dict(instance)

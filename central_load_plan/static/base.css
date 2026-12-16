@@ -4,8 +4,16 @@ nav ul {
     padding: 0;
 }
 
+a[aria-current="page"] {
+    border-bottom: var(--pico-border-width) solid var(--pico-color);
+}
+
 pre {
     font-size: 1rem;
+}
+
+pre.shorten {
+    white-space: wrap;
 }
 
 ul li {
@@ -20,16 +28,6 @@ address {
 
 th, td {
     vertical-align: top;
-}
-
-ul.value-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-ul.value-list li {
-    display: inline;
 }
 
 .data {
@@ -106,4 +104,11 @@ tr:target {
     cursor: pointer;
     /* important to override striped tables */
     background-color: var(--pico-primary-hover-background) !important;
+}
+
+/* fix to keep checkbox on one line */
+.checkbox-field {
+    display: flex;
+    /*align-items: center;*/
+    gap: 0.5rem;
 }

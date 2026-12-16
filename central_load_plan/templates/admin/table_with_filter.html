@@ -12,7 +12,7 @@
     <h3>{{ model.__name__ }} objects</h3>
     {% endif %}
     <div>
-        <form method="GET">
+        <form method="GET"{% if table.render_kw._anchor %} action="{{ url_for(request.endpoint, _anchor=table.render_kw._anchor) }}"{% endif %}>
             <h3>Sorting</h3>
             {{ render_form2(sort_form) }}
             <h3>Filter</h3>
@@ -46,7 +46,7 @@
         {% endfor %}</ul>
     </nav>
     {% endif %}
-    <table>
+<table{% if table.render_kw %} {% for key, val in table.render_kw|items %}{% if key == '_anchor' %}id{% else %}{{ key }}{% endif %}="{{ val }}" {% endfor %}{% endif %}>
         <thead>
             <tr>{% for column in table.columns %}
                 <th>{{ column.header }}</th>{% endfor %}

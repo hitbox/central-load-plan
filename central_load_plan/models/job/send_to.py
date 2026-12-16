@@ -23,7 +23,10 @@ class SendTo(db.Model):
         'EmailFromTemplateJob',
     )
 
-    email_id = sa.Column(sa.Uuid(as_uuid=True), sa.ForeignKey('email.id'))
+    email_id = sa.Column(
+        sa.Uuid(as_uuid=True),
+        sa.ForeignKey('email.id'),
+    )
 
     email = sa.orm.relationship(
         'Email',

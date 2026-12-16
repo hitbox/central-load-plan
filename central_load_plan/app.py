@@ -5,6 +5,7 @@ from flask import render_template
 from flask import url_for
 
 from . import converter
+from . import custom_globals
 from . import custom_template_filter
 from . import extension
 from . import views
@@ -26,6 +27,7 @@ def create_app():
     widget.init_app(app)
 
     custom_template_filter.init_app(app)
+    custom_globals.init_app(app)
 
     @app.route('/')
     def index():

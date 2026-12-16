@@ -46,10 +46,15 @@ class EmailFromTemplateJob(Job):
     def validate_template_name(self, key, value):
         return value
 
-    subject = sa.Column(
-        sa.String,
-        nullable=False,
-        comment = 'Format string given scraped OFP data for email subject',
+    subject_id = sa.Column(
+        sa.Uuid,
+        sa.ForeignKey('subject.id'),
+        nullable = False,
+    )
+
+    subject = sa.orm.relationship(
+        'Subject',
+        back_populates = '',
     )
 
     id = sa.Column(
@@ -75,12 +80,12 @@ class EmailFromTemplateJob(Job):
 
         to_addresses.append('Carl.Harris@airborneglobal.com')
 
-        # Render subject
-        subject = self.subject.format(**ofp_data)
+        # Render subject from scraped data.
+        subject_string = self.subject.template.format(**ofp_data)
 
         # Create email message.
         msg = EmailMessage()
-        msg['Subject'] = subject
+        msg['Subject'] = subject_string
         msg['From'] = from_addr
         msg['To'] = ', '.join(to_addresses)
         msg['Auto-Submitted'] = 'auto-generated'
