@@ -1,3 +1,4 @@
+from flask_wtf import FlaskForm
 from markupsafe import Markup
 from wtforms import Form
 from wtforms import SelectField
@@ -9,7 +10,7 @@ from wtforms.validators import ValidationError
 from wtforms_sqlalchemy.fields import QuerySelectField
 from wtforms_sqlalchemy.orm import model_form
 
-class EmailForm(Form):
+class EmailForm(FlaskForm):
 
     address = StringField()
 
@@ -27,7 +28,7 @@ def render_only_the_field_input(form):
     return Markup(''.join(html))
 
 
-class EmailAddressForm(Form):
+class EmailAddressForm(FlaskForm):
 
     widget = render_only_the_field_input
 
