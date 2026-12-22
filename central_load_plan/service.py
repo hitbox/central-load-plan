@@ -198,6 +198,9 @@ def make_argument_parser():
     # Require one or more arguments for INI config file paths.
     parser.add_argument('config', nargs='+')
 
+    # Raise exceptions--usually to inspect problems
+    parser.add_argument('--raise_', action='store_true')
+
     # Add subparsers for `watch` and `work`.
     subparsers = parser.add_subparsers()
 
@@ -230,7 +233,7 @@ def update_environment_from_config_for_app(cp):
     app_config_path = cp['central_load_plan']['app_config_path']
     os.environ['CENTRAL_LOAD_PLAN_CONFIG'] = os.path.normpath(app_config_path)
 
-def run_forever(func):
+def run_forever(func, raise_=False):
     logger = logging.getLogger('central_load_plan')
 
     while True:
@@ -238,6 +241,8 @@ def run_forever(func):
         try:
             func()
         except Exception:
+            if raise_:
+                raise
             logger.exception(
                 'An exception occurred running %s, sleeping 30 seconds',
                 func,
@@ -278,7 +283,7 @@ def main(argv=None):
     app = create_app()
 
     with app.app_context():
-        run_forever(service_func)
+        run_forever(service_func, raise_=args.raise_)
 
 if __name__ == '__main__':
     main()
