@@ -72,7 +72,7 @@ class CrewSchema(Schema):
     employee_number = String()
 
     seat = String()
-    seat_order = Integer()
+    seat_order = String()
 
     source = String()
 
@@ -217,6 +217,8 @@ class CrewMemberSchema(SQLAlchemyAutoSchema):
         model = CrewMember
         load_instance = True
         sqla_session = db.session
+
+    seat_order = String()
 
 
 class AirportSchema(SQLAlchemyAutoSchema):
