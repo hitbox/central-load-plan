@@ -87,10 +87,19 @@ def work(args, cp):
             for ofp_file in session.scalars(files_with_pending_jobs_query):
                 for job in ofp_file.jobs:
                     if job.completed_at is None:
-                        job.do_work()
-                        job.completed_at = datetime.now(timezone.utc)
-                        session.commit()
-                        logger.info('job %s complete', job)
+                        try:
+                            job.do_work()
+                        except Exception:
+                            session.rollback()
+                            logger.exception(
+                                'An error occurred doing work for ofp_file=%s, job=%s',
+                                ofp_file,
+                                job,
+                            )
+                        else:
+                            job.completed_at = datetime.now(timezone.utc)
+                            session.commit()
+                            logger.info('job %s complete', job)
 
         logger.debug('sleeping %s seconds', sleep_seconds)
         time.sleep(sleep_seconds)
