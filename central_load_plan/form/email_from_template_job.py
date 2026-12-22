@@ -50,7 +50,9 @@ class EditEmailFromTemplateJobTemplateForm(JobTemplateForm):
             get_label = 'name',
         ),
         min_entries = 1,
-        widget = DynamicListWidget(),
+        widget = DynamicListWidget(
+            template = '',
+        ),
     )
 
     def __init__(self, *args, **kwargs):

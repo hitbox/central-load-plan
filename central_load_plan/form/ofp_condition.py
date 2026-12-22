@@ -56,7 +56,7 @@ def operator_select_field(**kwargs):
 def values_field_list(**kwargs):
     kwargs.setdefault('unbound_field', FormField(OFPConditionValueFieldForm))
     kwargs.setdefault('min_entries', 1)
-    kwargs.setdefault('widget', DynamicListWidget())
+    kwargs.setdefault('widget', DynamicListWidget(template=None))
     return FieldList(**kwargs)
 
 def combinator_select_field(**kwargs):
@@ -81,30 +81,36 @@ class OFPConditionForm(FlaskForm):
 
     operator = operator_select_field()
 
-    values = values_field_list()
-
     # Group Fields
     combinator = combinator_select_field()
+
+    # Leaf field
+    bare_values = FieldList(
+        label = 'values',
+        unbound_field = StringField(),
+        min_entries =1,
+        widget = DynamicListWidget(template=None),
+    )
 
     submit = SubmitField('Update')
 
     delete = SubmitField('Delete')
 
-    def populate_obj(self, obj):
-        # populate from normal fields
-        for field_name in ['name', 'blurb', 'ofp_key', 'operator', 'combinator']:
-            if hasattr(self, field_name):
-                setattr(obj, field_name, getattr(self, field_name).data)
+    #def populate_obj(self, obj):
+    #    # populate from normal fields
+    #    for field_name in ['name', 'blurb', 'ofp_key', 'operator', 'combinator']:
+    #        if hasattr(self, field_name):
+    #            setattr(obj, field_name, getattr(self, field_name).data)
 
-        # nested FieldList -> OFPConditionValue
-        if hasattr(self, 'values'):
-            # Clear existing related objects
-            obj.values.clear()
+    #    # nested FieldList -> OFPConditionValue
+    #    if hasattr(self, 'values'):
+    #        # Clear existing related objects
+    #        obj.values.clear()
 
-            for i, value_form in enumerate(self.values):
-                # Either update existing object if editing or create new
-                val_obj = OFPConditionValue(value=value_form.value.data, position=i)
-                obj.values.append(val_obj)
+    #        for i, value_form in enumerate(self.values):
+    #            # Either update existing object if editing or create new
+    #            val_obj = OFPConditionValue(value=value_form.value.data, position=i)
+    #            obj.values.append(val_obj)
 
 
 class OFPConditionMemberForm(FlaskForm):

@@ -578,6 +578,7 @@ send_to_template_blueprint.add_url_rule(
                 TableColumn('Name', 'name'),
                 TableColumn('OFP Condition', 'ofp_condition_as_html'),
                 TableColumn('Email', 'email.address'),
+                TableColumn('Notes', 'notes_as_html_list'),
             ],
         ),
     ),

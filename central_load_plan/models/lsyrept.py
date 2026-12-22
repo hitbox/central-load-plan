@@ -203,7 +203,6 @@ class LSYCrewMember(TrimmedNameMixin, LSYBase):
                 cls.trimmed_name().label('last_name'),
                 cls.trimmed_first_name().label('first_name'),
                 cls.trimmed_employee_no.label('employee_number'),
-                #Duty.seat_name_for_assigned_rank.label('seat'),
                 Duty.seat_case(ItemDaily.is_leg).label('seat'),
                 sa.case(
                     (ItemDaily.is_leg, Duty.assigned_rank),
@@ -345,32 +344,6 @@ class Duty(FilterMixin, LSYBase):
             .distinct()
         )
 
-    @hybrid_property
-    def seat_name_for_assigned_rank(self):
-        assigned_rank_seat_name = {
-            0: 'PIC',
-            1: 'SIC',
-            2: 'IRO',
-            3: 'CP',
-            5: 'FA',
-        }
-        if self.is_leg and self.assigned_rank in assigned_rank_seat_name:
-            return assigned_rank_seat_name[self.assigned_rank]
-        else:
-            return 'AMC'
-
-    @seat_name_for_assigned_rank.expression
-    def seat_position_for_assigned_rank(self):
-        return sa.case(
-            (sa.and_(self.is_leg, cls.assigned_rank == 0), 'PIC'),
-            (sa.and_(self.is_leg, cls.assigned_rank == 1), 'SIC'),
-            (sa.and_(self.is_leg, cls.assigned_rank == 2), 'IRO'),
-            (sa.and_(self.is_leg, cls.assigned_rank == 3), 'CP'),
-            (sa.and_(self.is_leg, cls.assigned_rank == 5), 'FA'),
-            else_ = 'ACM',
-        )
-
-
 
 class ItemDaily(FilterMixin, LSYBase):
     __tablename__ = "ITEM_DAILY"
@@ -484,9 +457,17 @@ class ItemDaily(FilterMixin, LSYBase):
     def is_leg(self):
         return self.type_ == 'L'
 
+    @is_leg.expression
+    def is_leg(cls):
+        return cls.type_ == 'L'
+
     @hybrid_property
     def is_deadhead(self):
         return self.type_ == 'F'
+
+    @is_deadhead.expression
+    def is_deadhead(cls):
+        return cls.type_ == 'F'
 
 
 class NonCrewMember(TrimmedNameMixin, LSYBase):
@@ -583,9 +564,10 @@ class RemarkOfEvent(LSYBase):
         thier name, employee, and seat information.
         """
         for remark_substr in self.remark.split(self.__acm_separator__):
-            person_type = remark_substr[0]
-            remaining = remark_substr[1:]
-            yield (person_type, remaining)
+            if remark_substr:
+                person_type = remark_substr[0]
+                remaining = remark_substr[1:]
+                yield (person_type, remaining)
 
     def split_remark_for_jumpseats(self, session):
         """
@@ -610,7 +592,6 @@ class RemarkOfEvent(LSYBase):
                 for key, value in self.__value_separated_defaults__.items():
                     if isinstance(value, str):
                         value = value.format(**locals())
-                    person[key] = value
                     person.setdefault(key, value)
                 yield person
 

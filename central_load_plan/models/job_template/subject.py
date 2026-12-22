@@ -36,6 +36,11 @@ class Subject(db.Model):
         back_populates = 'subject'
     )
 
+    email_from_template_job = db.orm.relationship(
+        'EmailFromTemplateJob',
+        back_populates = 'subject',
+    )
+
     @classmethod
     def query_factory(cls):
         return db.session.scalars(db.select(cls).order_by(cls.template)).all()

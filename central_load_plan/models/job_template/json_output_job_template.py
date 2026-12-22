@@ -16,7 +16,6 @@ class JSONOutputJobTemplate(JobTemplate):
 
     __job_class__ = JSONOutputJob
 
-    __tablename__ = 'json_output_template_job_template'
     __tablename__ = 'job_template_json_output'
 
     __mapper_args__ = {

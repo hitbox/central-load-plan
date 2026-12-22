@@ -39,6 +39,6 @@ class JobType(db.Model):
     def validate_name(self, key, value):
         for member in JobTypeEnum:
             if value == member.name:
-                break
+                return value
         else:
             raise ValueError(f'{value} must be a name of enum JobTypeEnum')

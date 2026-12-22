@@ -4,6 +4,7 @@ from .json_output_job_template import JSONOutputJobTemplate
 from .move_file_job_template import MoveFileJobTemplate
 from .polybase import JobTemplate
 from .send_to_template import SendToTemplate
+from .send_to_template_association import SendToTemplateAssociation
 from .subject import Subject
 
 _classes = [

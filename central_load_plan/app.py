@@ -12,14 +12,12 @@ from . import views
 from .form import widget
 from .middleware import PrefixMiddleware
 
-CONFIG_PREFIX = 'CENTRAL_LOAD_PLAN'
-
 def create_app():
     """
     Demo web apps for central_load_plan.
     """
     app = Flask(__name__)
-    app.config.from_envvar(f'{CONFIG_PREFIX}_CONFIG')
+    app.config.from_envvar(f'CENTRAL_LOAD_PLAN_CONFIG')
 
     converter.init_app(app)
     extension.init_app(app)

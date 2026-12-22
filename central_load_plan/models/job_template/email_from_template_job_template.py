@@ -5,11 +5,15 @@ import sqlalchemy as sa
 
 from markupsafe import Markup
 from markupsafe import escape
+from sqlalchemy.ext.associationproxy import association_proxy
 
 from ..job import EmailFromTemplateJob
 from ..job import JobTypeEnum
 
+from .send_to_template_association import SendToTemplateAssociation
+
 from central_load_plan import rendering
+from central_load_plan.extension import db
 
 from .polybase import JobTemplate
 
@@ -38,42 +42,50 @@ class EmailFromTemplateJobTemplate(JobTemplate):
         'polymorphic_identity': JobTypeEnum.EMAIL_FROM_TEMPLATE.name,
     }
 
-    id = sa.Column(
-        sa.Uuid,
-        sa.ForeignKey('job_template.id'),
+    id = db.Column(
+        db.Uuid,
+        db.ForeignKey('job_template.id'),
         primary_key = True,
         default = uuid.uuid4,
-    )
-
-    send_tos = sa.orm.relationship(
-        'SendToTemplate',
-        back_populates = 'email_from_template_job_template',
-        cascade = 'all, delete-orphan',
     )
 
     @property
     def send_tos_html_list(self):
         html = ['<ul>']
         for recipient in self.send_tos:
-            html.append(f'<li>{recipient.address_html_with_condtion}</li>')
+            html.append(f'<li>{recipient.address_html_with_condition}</li>')
         html.append('</ul>')
         return Markup(''.join(html))
 
-    from_email_id = sa.Column(sa.Uuid, sa.ForeignKey('email.id'))
+    from_email_id = db.Column(db.Uuid, db.ForeignKey('email.id'))
 
-    from_email = sa.orm.relationship('Email')
+    from_email = db.orm.relationship('Email')
 
-    template_name = sa.Column(sa.String, nullable=False)
+    template_name = db.Column(db.String, nullable=False)
 
-    subject_id = sa.Column(
-        sa.Uuid,
-        sa.ForeignKey('subject.id'),
+    subject_id = db.Column(
+        db.Uuid,
+        db.ForeignKey('subject.id'),
         nullable = False,
     )
 
-    subject = sa.orm.relationship(
+    subject = db.orm.relationship(
         'Subject',
-        back_populates = '',
+        back_populates = 'email_from_template_job_templates',
+    )
+
+    send_to_associations = db.orm.relationship(
+        'SendToTemplateAssociation',
+        back_populates = 'email_from_template_job_template',
+        cascade = 'all, delete-orphan',
+    )
+
+    send_tos = association_proxy(
+        'send_to_associations',
+        'send_to_template',
+        creator = lambda send_to: SendToTemplateAssociation(
+            send_to_template = send_to,
+        )
     )
 
     @sa.orm.validates('template_name')
@@ -133,7 +145,11 @@ class EmailFromTemplateJobTemplate(JobTemplate):
         html.append(f'<pre class="value">{os.path.normpath(ofp_file.display_path)}</pre>')
 
         html.append('<p>From:</p>')
-        html.append(f'<pre class="value">{ self.from_email.address.format(**ofp_data) }</pre>')
+        html.append(
+            '<pre class="value">'
+            f'{ self.from_email.address.format(**ofp_data) }'
+            '</pre>'
+        )
 
         html.append('<p>To:</p>')
         for send_to in self.send_tos_for_conditions(ofp_file):

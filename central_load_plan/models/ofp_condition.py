@@ -35,7 +35,7 @@ def get_column_type(model, name):
 
     # InstrumentedAttribute/ColumnProperty
     prop = getattr(attr, 'property', None)
-    if isinstance(prop, ColumnProperty):
+    if isinstance(prop, db.ColumnProperty):
         return prop.columns[0].type
 
     return None
@@ -201,6 +201,14 @@ class OFPCondition(db.Model):
         collection_class = ordering_list('position')
     )
 
+    bare_values = association_proxy(
+        'values',
+        'value',
+        creator = lambda value: OFPConditionValue(
+            value = value,
+        ),
+    )
+
     member_links = sa.orm.relationship(
         'OFPConditionMember',
         back_populates = 'parent',
@@ -354,7 +362,7 @@ class OFPCondition(db.Model):
     @classmethod
     def get_or_create(cls, **kwargs):
         query = (
-            db.session.scalars(cls)
+            db.session.scalars(db.select(cls))
             .filter_by(**kwargs)
         )
         instance = db.session.scalars(query).one_or_none()

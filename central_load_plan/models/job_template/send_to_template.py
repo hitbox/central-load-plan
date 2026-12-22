@@ -1,5 +1,4 @@
 import uuid
-import warnings
 
 import sqlalchemy as sa
 
@@ -35,19 +34,35 @@ class SendToTemplate(db.Model):
 
     __job_class__ = SendTo
 
-    id = sa.Column(sa.Uuid, primary_key=True, default=uuid.uuid4)
+    id = db.Column(
+        db.Uuid,
+        primary_key = True,
+        default = uuid.uuid4,
+    )
 
     name = sa.Column(sa.String, unique=True, nullable=False)
 
-    # Parent EmailFromTemplateJobTemplate
-    email_from_template_job_template_id = sa.Column(
-        sa.Uuid,
-        sa.ForeignKey('job_template_email_from_template.id'),
+    notes_objects = db.orm.relationship(
+        'SendToTemplateNote',
+        back_populates = 'send_to_template',
+        cascade = 'all, delete-orphan',
     )
 
-    email_from_template_job_template = sa.orm.relationship(
-        'EmailFromTemplateJobTemplate',
+    notes = association_proxy(
+        'notes_objects',
+        'text',
+        creator = lambda text: SendToTemplateNote(
+            text = text,
+        ),
     )
+
+    @property
+    def notes_as_html_list(self):
+        if self.notes:
+            html = ['<ul>']
+            for note in self.notes:
+                html.append(f'<li>{ note }</li>')
+            return Markup(''.join(html))
 
     # OFP Condition to add related email to final send to list.
     ofp_condition_id = sa.Column(
@@ -72,6 +87,12 @@ class SendToTemplate(db.Model):
         back_populates = 'send_to_templates',
     )
 
+    email_from_template_associations = db.orm.relationship(
+        'SendToTemplateAssociation',
+        back_populates = 'send_to_template',
+        cascade = 'all, delete-orphan',
+    )
+
     @property
     def ofp_condition_as_html(self):
         if self.ofp_condition is None:
@@ -80,13 +101,12 @@ class SendToTemplate(db.Model):
             return self.ofp_condition.condition_as_html
 
     @property
-    def address_html_with_condtion(self):
+    def address_html_with_condition(self):
         """
         Produce an HTML, short brief of what emails get sent under what
         conditions.
         """
         html = []
-
         if self.ofp_condition:
             html.append(
                 f'Send to <address>{self.email.address}</address> when'
@@ -104,3 +124,35 @@ class SendToTemplate(db.Model):
     @classmethod
     def query_factory(cls):
         return db.session.scalars(db.select(SendToTemplate)).all()
+
+
+class SendToTemplateNote(db.Model):
+    """
+    Stores contextual notes about a SendToTemplate, including its history,
+    modifications, and the reasoning behind decisions that might otherwise be
+    difficult to understand later.
+    """
+
+    __tablename__ = 'send_to_template_note'
+
+    id = db.Column(
+        db.Uuid,
+        primary_key = True,
+        default = uuid.uuid4,
+    )
+
+    send_to_template_id = db.Column(
+        db.Uuid,
+        db.ForeignKey('send_to_template.id'),
+        nullable = False,
+    )
+
+    send_to_template = db.orm.relationship(
+        'SendToTemplate',
+        back_populates = 'notes_objects',
+    )
+    
+    text = db.Column(
+        db.String,
+        nullable = False,
+    )

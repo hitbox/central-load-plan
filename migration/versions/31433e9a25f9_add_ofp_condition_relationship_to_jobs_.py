@@ -43,21 +43,6 @@ def upgrade():
         """)
     )
 
-    # Make sure every existing Job found a template.
-    connection = op.get_bind()
-    unmatched = connection.execute(
-        sa.text("""
-            SELECT count(*)
-            FROM job
-            WHERE job_template_id IS NULL
-        """)
-    ).scalar_one()
-
-    if unmatched:
-        raise RuntimeError(
-            f'{unmatched} existing job(s) could not be matched to a JobTemplate'
-        )
-
     # Set nullable=False on job_template_id
     op.alter_column('job', 'job_template_id', nullable=False)
 

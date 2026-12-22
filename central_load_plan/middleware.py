@@ -43,7 +43,11 @@ class PrefixMiddleware:
 
         # Check prefix
         normalized_path = environ['PATH_INFO'].rstrip('/')
-        if normalized_path.lower().startswith(self.prefix.lower()):
+        if (
+            normalized_path.lower() == self.prefix.lower()
+            or
+            normalized_path.lower().startswith(self.prefix.lower() + '/')
+        ):
             environ['PATH_INFO'] = environ['PATH_INFO'][len(self.prefix):] or '/'
             environ['SCRIPT_NAME'] = self.prefix
             return self.app(environ, start_response)

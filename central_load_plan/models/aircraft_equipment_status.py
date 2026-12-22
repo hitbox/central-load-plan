@@ -27,20 +27,6 @@ class AircraftEquipmentStatusDescription(db.Model):
         comment = 'Scraped from four-space separated raw_text messages.'
     )
 
-    @hybrid_property
-    def days_to_expiration(self):
-        if self.expiration_datetime is None:
-            return None
-        utc_now = datetime.now(timezonelib.utc)
-        return (self.expiration_datetime - utc_now).days
-
-    @days_to_expiration.expression
-    def days_to_expiration(cls):
-        return sa.func.date_part(
-            'day',
-            cls.expiration_datetime - sa.func.now()
-        )
-
     aircraft_equipment_status = sa.orm.relationship(
         'AircraftEquipmentStatus',
         back_populates = 'description_object',
@@ -61,10 +47,6 @@ class AircraftEquipmentStatus(db.Model):
     __tablename__ = 'aircraft_equipment_status'
 
     id = sa.Column(sa.Uuid, primary_key=True, default=uuid.uuid4)
-
-    # TODO
-    # - separate object for duplicates
-    item = sa.Column(sa.String)
 
     item_object_id = sa.Column(
         sa.Uuid(as_uuid=True),
@@ -125,6 +107,9 @@ class AircraftEquipmentStatus(db.Model):
 
 
 class AircraftEquipmentStatusItem(db.Model):
+    """
+    Reduce text duplication for status strings.
+    """
 
     __tablename__ = 'aircraft_equipment_status_item'
 

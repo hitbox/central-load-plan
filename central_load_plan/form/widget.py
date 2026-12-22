@@ -1,8 +1,5 @@
-from flask_wtf import FlaskForm
-from markupsafe import Markup
 from markupsafe import Markup
 from markupsafe import escape
-from wtforms.widgets import ListWidget
 
 def render_errors_list(field):
     html = []
@@ -76,89 +73,10 @@ def init_app(app):
     app.jinja_env.globals['render_field_picocss'] = render_field_picocss
 
 
-class DynamicListWidget(ListWidget):
-    """
-    ListWidget subclass that renders a FieldList with Add/Remove buttons.
-    Uses the first subfield as a JS template.
-    """
-
-    def __call__(self, field, **kwargs):
-        container_id = f"{field.id}-container"
-        add_id = f"{field.id}-add"
-        template_id = f"{field.id}-template"
-
-        # Render existing fields
-        fields_html = []
-        for entry in field:
-            html = [
-                f'<div class="nested-field">',
-                str(entry()),
-            ]
-            if entry.errors:
-                html.extend(render_errors_list(entry))
-            html.append('<button type="button" class="remove-item">Remove</button>')
-            html.append('</div>')
-            fields_html.append(''.join(html))
-        fields_html = '\n'.join(fields_html)
-
-        # Take first field HTML as template (or empty <input> if none)
-        if len(field) > 0:
-            field_html = render_field_picocss(field[0]) # Render first subfield
-        else:
-            field_html = '<input type="text">'
-
-        html = f"""
-        <div id="{container_id}">
-        {field.label}
-        
-        {fields_html}
-        </div>
-        <button type="button" id="{add_id}">Add</button>
-
-        <template id="{template_id}">
-            <div class="nested-field">
-                {field_html}
-                <button type="button" class="remove-item">Remove</button>
-            </div>
-        </template>
-
-        <script>
-        const container = document.getElementById("{container_id}");
-        const template = document.getElementById("{template_id}").content;
-
-        function reindexItems() {{
-            Array.from(container.children).forEach((child, index) => {{
-                child.querySelectorAll('input, select, textarea').forEach(input => {{
-                    input.name = input.name.replace(/-\\d+-/, `-${{index}}-`);
-                }});
-            }});
-        }}
-
-        function init_remove_events() {{
-            container.querySelectorAll('.remove-item').forEach(
-                function(btn) {{
-                    btn.onclick = () => {{
-                        btn.parentElement.remove();
-                        reindexItems();
-                    }};
-                }}
-            );
-        }}
-
-        init_remove_events();
-
-        document.getElementById("{add_id}").addEventListener('click', () => {{
-            const clone = document.importNode(template, true);
-            container.appendChild(clone);
-            reindexItems();
-            init_remove_events();
-        }});
-        </script>
-        """
-        return Markup(html)
-
-
 class DynamicListWidget:
+
+    def __init__(self, template):
+        self.template = Markup(template)
 
     def __call__(self, field, **kwargs):
         container_id = f"{field.id}-container"
@@ -170,7 +88,7 @@ class DynamicListWidget:
         for entry in field:
             entries.append(f"""
                 <div class="nested-field">
-                    {entry()}
+                    {render_field_picocss(entry)}
                     <button type="button" class="remove-item">Remove</button>
                 </div>
             """)
@@ -178,9 +96,9 @@ class DynamicListWidget:
         # WTForms has already created min_entries entries.
         # Use the first entry as the HTML template.
         if len(field):
-            template = str(field[0]())
+            template = str(render_field_picocss(field[0]))
         else:
-            template = ""
+            template = self.template
 
         return Markup(f"""
             {field.label()}
@@ -198,17 +116,19 @@ class DynamicListWidget:
             </template>
 
             <script>
-            (() => {{
+            (function() {{
                 const container = document.getElementById("{container_id}");
                 const template = document.getElementById("{template_id}");
                 const add = document.getElementById("{add_id}");
 
                 function reindex() {{
                     Array.from(container.children).forEach((child, index) => {{
-                        child.querySelectorAll("select, input, textarea").forEach(el => {{
-                            el.name = el.name.replace(/-\\d+$/, `-${{index}}`);
-                            el.id = el.name;
-                        }});
+                        child.querySelectorAll("select, input, textarea").forEach(
+                            function(el) {{
+                                el.name = el.name.replace(/-\\d+$/, `-${{index}}`);
+                                el.id = el.name;
+                            }}
+                        );
                     }});
                 }}
 
