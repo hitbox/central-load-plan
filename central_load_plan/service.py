@@ -83,12 +83,6 @@ def work(args, cp):
                     sa.orm.selectinload(OFPFile.jobs)
                 )
             )
-            #sql = files_with_pending_jobs_query.compile(
-            #    db.engine,
-            #    compile_kwargs = {
-            #        'literal_binds': True,
-            #    },
-            #)
 
             for ofp_file in session.scalars(files_with_pending_jobs_query):
                 for job in ofp_file.jobs:
